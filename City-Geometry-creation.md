@@ -12,7 +12,7 @@ a flat plane. This is as easy as we can get.
 
 The described method allows for much more complex models, but that requires more complex code, which would be less understandable, but can be easily advanced to more complex shapes and non-flat terrains as soon as simple implementation is ready.
 
-# L-systen
+# L-system
 
 Most currently known algorithms for generating cities and plants and various other natural and human-made forms
 use abstractions like L-systems to implement their processing.
@@ -51,6 +51,9 @@ As W is not final symbol, if the height is less or equal to our floor height, we
 with rect which was associated with remains of W.
 Of course you go as deep with your changes as possible. If only final symbols are produced,
 we add them to ouputs not returning anything. However we might want to precess them farther if we want.
+We might need some non-final symbols in ouputs for some usage, like geometry object generation,
+AI, interrior generation, etc. for later passes.
+
 Simplest case is to never return final symbols, adding them to outputs directly. We can always run multi-step processing, this makes algorithm easier to understand.
 
 The above example is about splitting, it is simplest way to generate building facades and work naturally
@@ -82,5 +85,51 @@ This all you can do or don't depending on your requirements. You can use random 
 For roads you might want to split them into lanes (to aid traffic AI later).
 
 # Building generation
+
+Building generation is another multi-step approach. For realistic-looking city you need all kinds of buildings.
+So this is most complicated part regarding details. For box-like buildings we need 4 facades and a roof,
+which allows us to stylize our buildings from skyscraper-style to a small suburban house. At this stage you might even want to use fully modeled buildings for some special cases. But the approach allows for fully procedural generation of all styles, as long as you dig deeper.
+
+For a building you set up some global parameters - like building dimensions, roof style,
+window size, which facade have entry and various style parameters, as many as detailed you want to be.
+
+Each facade can have its individual parameters too, if you want. Then we go into 3 separate things -
+facade generation, roof generation and interior generation (which is large topic of its own)
+
+We also can extend this structure to make more complex building with many facades, so the
+facade generation can be used to create hexagonal buildings, or triangular ones.
+
+## Facade generation
+
+Here we use L-system-like approach. We start with Facade rect, which we split into Floors.
+Then we split floors into window + wall segments in several steps.
+Then we farther split windows into window frame and glass and add various details (sills and blinds)
+The result is a set of Rect2s. We can draw them on 2D canvas or generate 3D geometry.
+The upper-level code will take care of proper facade placement to form a building.
+At 3D generation stage we can use different style of geometry and materials, also
+we can produce extra geometric details like columns, pillars, add pre-made meshes.
+
+## Roof generation
+
+The simplest case of roof is flat plane, but we also can use pre-made roofs, as for box-style building
+we can just scale mesh all we want. The generated roofs will produce more quality though,
+also we can add roof details as we want, which can be pre-made.
+
+# Implementation details
+TBD
+
+## Roadmap generation
+
+TBD
+
+## Facade generation
+
+TBD
+
+## Making building
+
+TBD
+
+## Combining into city
 
 TBD
