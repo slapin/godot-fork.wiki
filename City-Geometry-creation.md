@@ -1,5 +1,7 @@
-# Prologue
+(C) Copyright 2016 Sergey Lapin <slapinid@gmail.com>
+All rights reserved.
 
+# Prologue
 https://www.youtube.com/watch?v=j99vFXPXHHA
 [![Generated city demo](http://img.youtube.com/vi/j99vFXPXHHA/0.jpg)](http://www.youtube.com/watch?v=j99vFXPXHHA)
 
