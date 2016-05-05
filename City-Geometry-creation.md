@@ -1,5 +1,20 @@
+# Legal
+Article text is
 (C) Copyright 2016 Sergey Lapin <slapinid@gmail.com>
 All rights reserved.
+
+All code in this article is CC-0 licensed unless specially noted.
+You can use the code for whatever reason without any limitation.
+
+I claim that I'm not author of the used technology algorithms, I just use
+the technology to produce working feature. All materials I use are public accessible.
+I write this article based on my own experience of feature implementation.
+I'm not aware of your country laws. Some used technologies might be patented and require royalty
+payment. I'm not responsible for any losses resulted from reading this article or implementing
+the mentioned algorithms or features.
+
+I reserve right to use mild language in this article. So if you're considered minor in
+your country, don't read below here.
 
 # Prologue
 https://www.youtube.com/watch?v=j99vFXPXHHA
