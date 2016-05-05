@@ -1,5 +1,7 @@
 # Prologue
 
+https://www.youtube.com/watch?v=j99vFXPXHHA
+
 Any life object implementation in CG requires model. The model is life in a form which is set by simple abstract rules.
 The model is always a compromise. So it can be as close to life as possible so to fool the viewer enough, but still
 will never be able to be 100% correct. The choice of model is task-dependent. Creation of model can be really time consuming, but for many tasks models are really simple.
