@@ -1,6 +1,7 @@
 # Prologue
 
 https://www.youtube.com/watch?v=j99vFXPXHHA
+[![Generated city demo](http://img.youtube.com/vi/j99vFXPXHHA/0.jpg)](http://www.youtube.com/watch?v=j99vFXPXHHA)
 
 Any life object implementation in CG requires model. The model is life in a form which is set by simple abstract rules.
 The model is always a compromise. So it can be as close to life as possible so to fool the viewer enough, but still
