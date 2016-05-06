@@ -140,7 +140,148 @@ TBD
 
 ## Roadmap generation
 
-TBD
+The roadmap is generated as mesh, so we do
+```gdscript
+extends MeshInstance
+```
+
+We configure parameters which we can edit using GUI as we want:
+```gdscript
+export(Material) var road_material
+export(Material) var sidewalk_material
+export var road_width = 3.0
+export var road_segment_length = 3.0
+export var road_dist = 500.0
+export(int) var max_minor_road_segments = 3
+
+```
+
+### Utility functions:
+This function tests if the point is far enough from the rest of the road
+```gdscript
+func test_point(pt, p):
+        for m in pt:
+                if m.distance_squared_to(p) < road_dist * road_dist:
+                        return false
+        return true
+```
+Next 2 functions add a triangle and a quad. In recent Godot version this can be done
+simpler and faster.
+```gdscript
+func add_tri(s, pts):
+        for h in range(pts.size()):
+                s.add_uv(Vector2(pts[h].x, pts[h].z).normalized())
+                s.add_vertex(pts[h])
+func add_quad(s, pts):
+                add_tri(s, [pts[0], pts[1], pts[2]])
+                add_tri(s, [pts[0], pts[2], pts[3]])
+```
+The following 2 functions calculate additional geometry for road segment
+which starts at point, have width and follows the direction.
+```gdscript
+func calc_leftright(p, dir, width):
+        var dir_left = dir.cross(Vector3(0.0, -1.0, 0.0)).normalized()
+        var dir_right = dir.cross(Vector3(0.0, 1.0, 0.0)).normalized()
+        var p1 = p + dir_left * width
+        var p2 = p + dir_right * width
+        return [p1, p2]
+func calc_leftright_joint(p, dir1, dir2, width):
+        var dir = dir1.linear_interpolate(dir2, 0.5)
+        var dir_left = dir.cross(Vector3(0.0, -1.0, 0.0)).normalized()
+        var dir_right = dir.cross(Vector3(0.0, 1.0, 0.0)).normalized()
+        var p1 = p + dir_left * width
+        var p2 = p + dir_right * width
+        return [p1, p2]
+```
+This function produces geometry for single road segment
+using 2 above functions
+```gdscript
+func draw_road_segment(s, p, r):
+        var dir = (r - p).normalized()
+        var h1 = calc_leftright(p, dir, road_width)
+        var h2 = calc_leftright(p.linear_interpolate(r, 0.5), dir, road_width)
+        var p1 = h1[0]
+        var p2 = h2[0]
+        var p3 = h2[1]
+        var p4 = h1[1]
+        add_quad(s, [p1, p2, p3, p4])
+```
+This function produces geometry for road L joint of any angle
+```gdscript
+func draw_turn(s, p, d):
+        var dir1 = (d[0] - p).normalized()
+        var dir2 = (d[1] - p).normalized()
+        var j1 = calc_leftright(p, dir1.linear_interpolate(-dir2, 0.5), road_width * 1.1)
+        var j2 = calc_leftright(p.linear_interpolate(d[0], 0.1), dir1, road_width)
+        var j3 = calc_leftright(p.linear_interpolate(d[1], 0.1), dir2, road_width)
+        var j4 = calc_leftright(p.linear_interpolate(d[0], 0.5), dir1, road_width)
+        var j5 = calc_leftright(p.linear_interpolate(d[1], 0.5), dir2, road_width)
+        var left_pts = [j1[0], j2[0], j3[0], j4[0], j5[0]]
+        var right_pts = [j1[1], j2[1], j3[1], j4[1], j5[1]]
+        var p1 = left_pts[0]
+        var p2 = left_pts[1]
+        var p3 = right_pts[1]
+        var p4 = right_pts[0]
+        add_quad(s, [p1, p2, p3, p4])
+        var p1 = left_pts[1]
+        var p2 = left_pts[3]
+        var p3 = right_pts[3]
+        var p4 = right_pts[1]
+        add_quad(s, [p1, p2, p3, p4])
+        j1 = calc_leftright(p, dir2.linear_interpolate(-dir1, 0.5), road_width * 1.1)
+        var left_pts = [j1[0], j2[0], j3[0], j4[0], j5[0]]
+        var right_pts = [j1[1], j2[1], j3[1], j4[1], j5[1]]
+        var p1 = left_pts[0]
+        var p2 = left_pts[2]
+        var p3 = right_pts[2]
+        var p4 = right_pts[0]
+        add_quad(s, [p1, p2, p3, p4])
+        var p1 = left_pts[2]
+        var p2 = left_pts[4]
+        var p3 = right_pts[4]
+        var p4 = right_pts[2]
+        add_quad(s, [p1, p2, p3, p4])
+```
+The following function is used to sort points
+in array to be clockwise order.
+```gdscript
+func vec_sorter(vec1, vec2):
+        if atan2(vec1.x, vec1.y) < atan2(vec2.x, vec2.y):
+                return true
+        return false
+```
+The following function produces road intersections
+```gdscript
+func draw_crossroads(s, p, d):
+        var dirs = []
+        var js = []
+        var fs = []
+        var m = []
+        for h in range(d.size()):
+                m.append(d[h] - p)
+        m.sort_custom(self, "vec_sorter")
+        var pts = []
+        for h in range(m.size()):
+                dirs.append((m[h]).normalized())
+                js.append(calc_leftright(p + dirs[h] * road_width * 2.2, dirs[h], road_width * 1.1))
+                fs.append(calc_leftright(p.linear_interpolate(m[h] + p, 0.5), dirs[h], road_width))
+                var p1 = js[h][0]
+                var p2 = fs[h][0]
+                var p3 = fs[h][1]
+                var p4 = js[h][1]
+                add_quad(s, [p1, p2, p3, p4])
+                var vtri = [p, p1, p4]
+                add_tri(s, vtri)
+                if h > 0:
+                        p1 = js[h - 1][1]
+                        p4 = js[h][0]
+                        var vtri = [p, p1, p4]
+                        vtri.sort_custom(self, "vec_sorter")
+                        add_tri(s, vtri)
+        var vtri = [p, js[js.size() - 1][1], js[0][0]]
+        vtri.sort_custom(self, "vec_sorter")
+        add_tri(s, vtri)
+```
 
 ## Facade generation
 
