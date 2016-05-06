@@ -155,6 +155,10 @@ export var road_dist = 500.0
 export(int) var max_minor_road_segments = 3
 
 ```
+The Path node which we use to setup generic road map layout
+```gdscript
+onready var cpath = get_node("path")
+```
 
 ### Utility functions:
 This function tests if the point is far enough from the rest of the road
@@ -282,6 +286,115 @@ func draw_crossroads(s, p, d):
         vtri.sort_custom(self, "vec_sorter")
         add_tri(s, vtri)
 ```
+The following is the bulk of road network code
+
+```gdscript
+func _ready():
+        # Called every time the node is added to the scene.
+        # Initialization here
+        if !cpath:
+                return
+
+        if !road_material:
+                road_material = FixedMaterial.new()
+        if !sidewalk_material:
+                sidewalk_material = FixedMaterial.new()
+        var pointcloud = Array(cpath.get_curve().get_baked_points())
+        var extrapoints = []
+
+        for p in range(pointcloud.size() - 1):
+                var next_point = pointcloud[p]
+                if test_point(extrapoints, next_point):
+                        extrapoints.append(next_point)
+                for h in range(0, randi() % max_minor_road_segments):
+                        var offt = (randf() * road_segment_length + road_dist)
+                        var dir = (pointcloud[p + 1] - pointcloud[p]).normalized()
+                        var rn = randf()
+                        if rn > 0.5:
+                                next_point = next_point + dir.cross(Vector3(0.0, -1.0, 0.0)).normalized() * offt
+                        elif rn > 0.49:
+                                next_point = next_point + dir.cross(Vector3(0.0, 1.0, 0.0)).normalized() * offt
+                        else:
+                                next_point = next_point + dir * offt
+                        if test_point(extrapoints, next_point):
+                                extrapoints.append(next_point)
+        var tmp = []
+        var tdst = road_dist * road_dist
+        for p in range(extrapoints.size()):
+                for d in range(extrapoints.size()):
+                        if p != d:
+                                var hd = extrapoints[p].distance_squared_to(extrapoints[d])
+                                if hd < road_dist * road_dist:
+                                        tmp.append(d)
+                                else:
+                                        if tdst >= hd:
+                                                tdst = hd
+        for p in tmp:
+                extrapoints.remove(p)
+        var pcon = {}
+        for p in extrapoints:
+                pcon[p] = []
+
+        for p in extrapoints:
+                var tc = TestCube.new()
+                add_child(tc)
+                tc.set_scale(Vector3(0.1, 0.1, 0.1))
+                tc.set_translation(p)
+        var ptd = {}
+        for p in extrapoints:
+                ptd[p] = 0
+        var mesh = Mesh.new()
+        var road = SurfaceTool.new()
+        road.set_material(road_material)
+        road.begin(VS.PRIMITIVE_TRIANGLES)
+        var count = 0
+        while extrapoints.size() > 0:
+                #print("sz: ", extrapoints.size())
+                for p in extrapoints:
+                        var dist = 10000000
+                        var idx = - 1
+                        if ptd[p] > 3:
+                                extrapoints.remove(extrapoints.find(p))
+                                continue
+                        for r in extrapoints:
+                                if p == r:
+                                        continue
+                                if ptd[r] > 3:
+                                        continue
+                                var hd = p.distance_squared_to(r)
+                                if hd < dist:
+                                        dist = hd
+                                        idx = extrapoints.find(r)
+                        ptd[p] += 1
+                        ptd[extrapoints[idx]] += 1
+                        if not extrapoints[idx] in pcon[p]:
+                                pcon[p].append(extrapoints[idx])
+                        if not p in pcon[extrapoints[idx]]:
+                                pcon[extrapoints[idx]].append(p)
+
+                count = count + 1
+                if count > 100:
+                        break
+        for h in pcon.keys():
+                        if pcon[h].size() == 2:
+                                draw_turn(road, h, pcon[h])
+                        elif pcon[h].size() == 1:
+                                draw_road_segment(road, h, pcon[h][0])
+                        elif pcon[h].size() == 3:
+                                draw_crossroads(road, h, pcon[h])
+                        elif pcon[h].size() == 4:
+                                draw_crossroads(road, h, pcon[h])
+        road.generate_normals()
+        road.index()
+        road.commit(mesh)
+        set_mesh(mesh)
+```
+This road algorithm is simple and flexible, the result is very interesting but it leaves a lot for improvement,
+also it gets slow very quickly.
+
+I've come up with another approach. which gives better results and easier to use with city generation as whole.
+The main reason for that is that it avoids geometric operations. It uses only 2D and produces 3D geometry only as last step.
+
 
 ## Facade generation
 
