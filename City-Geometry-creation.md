@@ -396,6 +396,7 @@ I've come up with another approach. which gives better results and easier to use
 The main reason for that is that it avoids geometric operations. It uses only 2D and produces 3D geometry only as last step.
 
 
+
 ## Facade generation
 
 TBD
